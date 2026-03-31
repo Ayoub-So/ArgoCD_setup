@@ -1,0 +1,54 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: frost-app
+  namespace: argocd
+spec:
+  # ArgoCD project
+  project: default
+  
+  # Source repository configuration
+  source:
+    repoURL: https://github.com/Ayoub-So/kube_manifest.git
+    targetRevision: main
+    path: .
+  
+  # Destination cluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  
+  # Sync policy configuration
+  syncPolicy:
+    # Automatic sync when repository changes
+    automated:
+      prune: true        # Delete resources that are no longer in Git
+      selfHeal: true     # Sync when cluster state diverges from Git
+      allowEmpty: false  # Don't delete everything if repo is empty
+    
+    # Manual sync if you prefer more control
+    # Remove automated block and uncomment this to use manual sync:
+    # syncOptions:
+    #   - PrunePropagationPolicy=foreground
+    #   - RespectIgnoreDifferences=true
+    
+    # Retry policy
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  
+  # Health assessment rules
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas
+  
+  # Additional sync options
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=false
+      - PruneLast=false
